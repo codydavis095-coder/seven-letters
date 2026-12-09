@@ -143,6 +143,19 @@ h2.h{font-family:var(--display);font-weight:700;font-size:24px;margin:0}
 .gtop .lbl{font-size:13px;color:var(--muted);flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .clock{font-family:var(--display);font-weight:700;font-size:36px;line-height:1;font-variant-numeric:tabular-nums;min-width:72px;text-align:right}
 .clock.urgent{color:var(--bad)}
+/* Zip the mascot: decorative, reacts to game events, never takes taps */
+.zip{width:60px;height:60px;flex:none;pointer-events:none;margin:-12px 0}
+.zip svg{width:100%;height:100%;overflow:visible;display:block}
+.zip .body{transform-box:view-box;transform-origin:60px 100px}
+.zip[data-mood="word"] .body{animation:zipHop .5s ease-out}
+.zip[data-mood="gold"] .body{animation:zipWild .45s ease-in-out 4}
+.zip[data-mood="bad"] .body{animation:zipShake .4s ease-in-out}
+.zip[data-mood="nervous"] .body{animation:zipJitter .18s linear infinite}
+.zip[data-mood="win"] .body{animation:zipHop .6s ease-out 3}
+@keyframes zipHop{0%,100%{transform:translateY(0)}40%{transform:translateY(-14px) scale(1.05)}}
+@keyframes zipWild{0%,100%{transform:translateY(0) rotate(0)}25%{transform:translateY(-12px) rotate(-12deg) scale(1.1)}75%{transform:translateY(-12px) rotate(12deg) scale(1.1)}}
+@keyframes zipShake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}50%{transform:translateX(6px)}75%{transform:translateX(-4px)}}
+@keyframes zipJitter{0%,100%{transform:translateX(0)}50%{transform:translateX(1.5px)}}
 .tbar{height:10px;border-radius:99px;background:var(--well);overflow:hidden}
 .tbar i{display:block;height:100%;width:100%;border-radius:99px;background:var(--accent);transition:width .25s linear}
 .tbar.urgent i{background:var(--bad)}
@@ -209,6 +222,7 @@ details .words{margin-top:6px}
 <div class="gtop">
   <button class="btn small" id="gameBack" type="button">Home</button>
   <div class="lbl" id="gLabel"></div>
+  <div class="zip" id="zip" aria-hidden="true"></div>
   <div class="clock" id="clock" aria-label="Time left">1:30</div>
 </div>
 <div class="tbar" id="tbar"><i id="tfill"></i></div>
@@ -299,6 +313,62 @@ function prepare(mode,idx,seed){
 }
 function randomIdx(avoid){var i;do{i=Math.floor(Math.random()*puzzles.length)}while(i===avoid);return i}
 
+/* ---------- Zip the mascot (looks only, no gameplay effect) ---------- */
+var Zip=(function(){
+  var INK='#3a1580',base='idle',cur='',t=null;
+  function star(cx,cy,r,ri,fill,stroke,sw){var d='';for(var i=0;i<10;i++){var a=-Math.PI/2+i*Math.PI/5,rr=i%2?ri:r;d+=(i?'L':'M')+(cx+rr*Math.cos(a)).toFixed(1)+' '+(cy+rr*Math.sin(a)).toFixed(1)}
+    return '<path d="'+d+'Z" fill="'+fill+'"'+(stroke?' stroke="'+stroke+'" stroke-width="'+sw+'" stroke-linejoin="round"':'')+'/>'}
+  function ln(d,w,c){return '<path d="'+d+'" fill="none" stroke="'+(c||INK)+'" stroke-width="'+(w||2.6)+'" stroke-linecap="round" stroke-linejoin="round"/>'}
+  var BL='<ellipse cx="45" cy="73" rx="4.5" ry="2.6" fill="#ff7ab6" opacity=".55"/><ellipse cx="75" cy="73" rx="4.5" ry="2.6" fill="#ff7ab6" opacity=".55"/>';
+  function eyes(k){var o='';[49,71].forEach(function(x,i){
+    if(k==='dot')o+='<ellipse cx="'+x+'" cy="66" rx="4" ry="5.2" fill="'+INK+'"/><circle cx="'+(x+1.4)+'" cy="64.2" r="1.4" fill="#fff"/>';
+    if(k==='arc')o+=ln('M'+(x-5)+' 68Q'+x+' 60 '+(x+5)+' 68');
+    if(k==='star')o+=star(x,66,7.5,3.4,'#ffcf33',INK,1.6);
+    if(k==='wide')o+='<circle cx="'+x+'" cy="66" r="5.6" fill="#fff" stroke="'+INK+'" stroke-width="2"/><circle cx="'+x+'" cy="67" r="2" fill="'+INK+'"/>';
+    if(k==='flat')o+=ln('M'+(x-5)+' 66L'+(x+5)+' 66')+ln('M'+(x-5)+' 61L'+(x+4)+' 63',1.6);
+    if(k==='squeeze'){var d=i?-1:1;o+=ln('M'+(x-4*d)+' 62L'+(x+4*d)+' 66L'+(x-4*d)+' 70')}
+  });return o}
+  var FACE={
+    idle:eyes('dot')+ln('M54 76Q60 81 66 76'),
+    word:BL+eyes('arc')+'<path d="M52 75Q60 75 68 75Q67 85 60 85Q53 85 52 75Z" fill="'+INK+'"/><ellipse cx="60" cy="82" rx="4" ry="2.2" fill="#ff7ab6"/>',
+    gold:BL+eyes('star')+'<ellipse cx="60" cy="80" rx="8" ry="8.5" fill="'+INK+'"/><ellipse cx="60" cy="84" rx="5" ry="3.4" fill="#ff7ab6"/>',
+    bad:eyes('squeeze')+ln('M51 79l3-3l3 3l3-3l3 3l3-3l3 3',2.4),
+    nervous:eyes('wide')+ln('M52 79q2-3 4 0t4 0t4 0t4 0',2.4),
+    win:BL+eyes('arc')+'<path d="M50 74L70 74Q69 87 60 87Q51 87 50 74Z" fill="'+INK+'"/><ellipse cx="60" cy="83.5" rx="5" ry="2.6" fill="#ff7ab6"/>',
+    meh:eyes('flat')+ln('M54 78Q60 75 66 79')
+  };
+  function arms(m){var l=26,r=94,y=76,a,b;
+    if(m==='gold'||m==='win'){a='M26 76Q16 68 14 52';b='M94 76Q104 68 106 52'}
+    else if(m==='meh'){a='M26 76Q12 76 12 64';b='M94 76Q108 76 108 64'}
+    else if(m==='bad'){a='M26 76Q18 70 22 60';b='M94 76Q102 70 98 60'}
+    else if(m==='nervous'){a='M26 76Q20 84 28 90';b='M94 76Q100 84 92 90'}
+    else if(m==='word'){a='M26 76Q14 78 12 68';b='M94 76Q104 82 106 88'}
+    else{a='M26 76Q18 82 16 90';b='M94 76Q102 82 104 90'}
+    function hand(p){var n=p.split(/[ QML]+/).filter(Boolean);return '<circle cx="'+n[n.length-2]+'" cy="'+n[n.length-1]+'" r="5.2" fill="#c98f00"/>'}
+    return ln(a,7,'#c98f00')+ln(b,7,'#c98f00')+hand(a)+hand(b)}
+  function fx(m){var o='';
+    if(m==='gold'||m==='win')[[16,22,7],[104,20,6],[100,64,4.5],[14,70,4.5]].forEach(function(s){o+=star(s[0],s[1],s[2],s[2]*.45,m==='gold'?'#ffcf33':'#5ff0b0')});
+    if(m==='win')[[26,14,'#ff7ab6',20],[90,40,'#ffcf33',-30],[30,48,'#5ff0b0',45],[84,10,'#fff',10]].forEach(function(c){o+='<rect x="'+c[0]+'" y="'+c[1]+'" width="7" height="4" rx="1" fill="'+c[2]+'" transform="rotate('+c[3]+' '+c[0]+' '+c[1]+')"/>'});
+    if(m==='bad')o+=ln('M12 40l6 4M10 54l7 1M108 40l-6 4M110 54l-7 1',3,'#ff7b7b');
+    if(m==='nervous')o+='<path d="M96 30q5 8 0 11q-5-3 0-11z" fill="#8fe3ff" stroke="#fff" stroke-width="1"/>';
+    if(m==='meh')o+='<text x="92" y="32" font-size="18" font-weight="900" fill="#ddd2ff" font-family="system-ui,sans-serif">?</text>';
+    return o}
+  function draw(m){
+    var el=document.getElementById('zip');if(!el||m===cur&&!t)return;
+    cur=m;el.setAttribute('data-mood',m);
+    el.innerHTML='<svg viewBox="0 0 120 120">'+fx(m)+'<g class="body">'+arms(m)+
+      '<g transform="translate(0,3)">'+star(60,62,48,26,'#c98f00')+'</g>'+star(60,62,48,26,'#ffcf33','#c98f00',4)+
+      ln('M44 44Q54 34 66 36',4,'#fff6c8')+FACE[m]+'</g></svg>';
+  }
+  return {
+    // set the resting mood (idle, nervous, win, meh)
+    set:function(m){base=m;if(!t)draw(m)},
+    // play a short reaction, then return to the resting mood
+    react:function(m,ms){clearTimeout(t);t=null;cur='';draw(m);t=setTimeout(function(){t=null;draw(base)},ms||1200)},
+    mood:function(){return cur}
+  };
+})();
+
 /* ---------- timer ---------- */
 function stopTimer(){if(G.timer){clearInterval(G.timer);G.timer=null}}
 function tick(){
@@ -306,6 +376,7 @@ function tick(){
   $('clock').textContent=fmt(left);
   $('tfill').style.width=Math.max(0,Math.min(100,left/G.dur*100))+'%';
   var urg=left<=10;$('clock').classList.toggle('urgent',urg);$('tbar').classList.toggle('urgent',urg);
+  if(G.phase==='playing'&&left>0)Zip.set(urg?'nervous':'idle');
   if(left<=0)endRound();
 }
 function runTimer(){stopTimer();tick();if(G.phase==='playing')G.timer=setInterval(tick,250)}
@@ -345,6 +416,7 @@ function showGame(){
     $('readyNote').textContent=(G.mode==='duel'?'One turn each. ':'')+'The letters appear when you start. Hints cost '+HINT_COST+' points.';
     $('startBtn').textContent='Start';
   }
+  if(ph!=='done')Zip.set('idle');
   renderTiles();renderEntry();renderScore();renderFound();renderHint();
 }
 function begin(){
@@ -429,13 +501,14 @@ function persistDaily(){
 function submit(){
   if(G.phase!=='playing')return;
   var w=G.used.map(function(i){return G.letters[i]}).join('');
-  if(w.length<3){say('Too short. Use at least 3 letters.','bad');shake();return}
-  if(G.found.indexOf(w)>-1){say('Already found.','bad');G.used=[];refresh();shake();return}
-  if(!validSet[w]){say('Not in the word list.','bad');G.used=[];refresh();shake();return}
+  if(w.length<3){say('Too short. Use at least 3 letters.','bad');shake();Zip.react('bad');return}
+  if(G.found.indexOf(w)>-1){say('Already found.','bad');G.used=[];refresh();shake();Zip.react('bad');return}
+  if(!validSet[w]){say('Not in the word list.','bad');G.used=[];refresh();shake();Zip.react('bad');return}
   var before=tierIndex(netScore());
   G.found.push(w);G.used=[];
   var pts=PTS[w.length];
   say(w.length===7?'Seven letters! +'+pts:'+'+pts,w.length===7?'seven':'good');
+  Zip.react(w.length===7?'gold':'word',w.length===7?2000:900);
   refresh();
   var after=tierIndex(netScore());
   if(after>before)say('New rank: '+TIERS[after][0],'good');
@@ -489,6 +562,7 @@ function baseResult(score,label){
 function copyRow(id,label){return '<button class="btn primary" id="'+id+'" type="button">'+label+'</button>'}
 function renderResult(){
   var p=$('resPanel'),score=netScore(),html='';
+  Zip.set(G.mode==='duel'||tierIndex(score)>=2?'win':'meh');
   if(G.mode==='daily'){
     html=baseResult(score,'Time is up. Today’s round, No. '+Math.max(1,G.day+1))+
       '<div class="rl" id="nextIn"></div><div class="rowbtns">'+copyRow('shareBtn','Copy result')+'<button class="btn" id="resMatch" type="button">Challenge a friend</button></div>';
