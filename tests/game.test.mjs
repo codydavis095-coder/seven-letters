@@ -156,4 +156,5 @@ test('crossword mode is wired in without touching the word game', () => {
   assert.ok(xwSrc.includes("fetch('crosswords.json')"), 'crosswords must load by relative path');
   // Sparks is optional: crossword must feature-detect it, never assume it exists
   assert.match(xwSrc, /typeof window\.awardSparks==='function'/);
+  assert.ok(xwSrc.includes("window.awardSparks('crossword',null,key)"), 'crossword pays Sparks once a day via a once-key');
 });

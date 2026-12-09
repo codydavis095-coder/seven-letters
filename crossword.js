@@ -265,32 +265,35 @@ function afterInput(){
 /* ---------- done ---------- */
 function finish(gaveUp){
   X.done=true;clearTimeout(msgT);$('xwMsg').textContent='';$('xwMsg').className='xw-msg';
-  var st=load();st.done=true;st.helped=!!X.helped;st.solvedAt=st.solvedAt||Date.now();
+  var st=load();st.done=true;st.helped=!!X.helped;st.gaveUp=!!gaveUp;st.solvedAt=st.solvedAt||Date.now();
   var reward=0;
-  if(!gaveUp&&!st.awarded){reward=X.helped?5:10;st.awarded=reward;awardSparks(reward)}
+  if(!gaveUp&&!st.awarded){reward=awardSparks();if(reward)st.awarded=reward}
   save(st);
   render();showDone(gaveUp);
   zip('win',gaveUp?'All revealed. Fresh mini tomorrow!':'You solved it! See you tomorrow.');
 }
-function awardSparks(n){
-  // The rewards system lives elsewhere; only call it if it is there.
+function awardSparks(){
+  // Sparks (sparks.js) sets the amount (SPARKS_CONFIG.earn.crossword) and pays once per day via the key.
+  // Only call it if it is there. Reveal all earns nothing; revealing a few letters still counts as a solve.
   try{
-    if(typeof window.awardSparks==='function')window.awardSparks('crossword',n);
-    else if(window.Sparks&&typeof window.Sparks.award==='function')window.Sparks.award('crossword',n);
+    if(typeof window.awardSparks==='function'){
+      var key='crossword:'+(window.Sparks&&window.Sparks.today?window.Sparks.today():X.day);
+      return window.awardSparks('crossword',null,key)||0;
+    }
   }catch(e){}
+  return 0;
 }
 function showDone(){
   var st=load(),box=$('xwDone'),secs=st.solvedAt&&st.startedAt?Math.max(1,Math.round((st.solvedAt-st.startedAt)/1000)):0;
   var nRev=Object.keys(X.rev).length,t='';
   if(secs&&secs<3600*6)t=(secs>=60?Math.floor(secs/60)+'m ':'')+(secs%60)+'s';
   var n=new Date(),nx=new Date(n.getFullYear(),n.getMonth(),n.getDate()+1),ms=nx-n;
-  box.innerHTML='<div class="big">'+(nRev&&!st.awarded?'All revealed':'Solved!')+'</div>'+
-    '<div class="rl">'+(t&&!(nRev&&!st.awarded)?'Finished in '+t:'')+(nRev?(t&&st.awarded?' · ':'')+nRev+' letter'+(nRev>1?'s':'')+' revealed':'')+'</div>'+
-    (st.awarded&&hasSparks()?'<div class="rl">+'+st.awarded+' Sparks</div>':'')+
+  box.innerHTML='<div class="big">'+(st.gaveUp?'All revealed':'Solved!')+'</div>'+
+    '<div class="rl">'+(t&&!st.gaveUp?'Finished in '+t:'')+(nRev?(t&&!st.gaveUp?' · ':'')+nRev+' letter'+(nRev>1?'s':'')+' revealed':'')+'</div>'+
+    (st.awarded?'<div class="rl">+'+st.awarded+' ✨ Sparks</div>':'')+
     '<div class="rl">Next mini in '+Math.floor(ms/36e5)+'h '+Math.floor(ms%36e5/6e4)+'m</div>';
   box.hidden=false;
 }
-function hasSparks(){return typeof window.awardSparks==='function'||!!(window.Sparks&&window.Sparks.award)}
 
 /* ---------- home screen hook ---------- */
 function homeStatus(){
