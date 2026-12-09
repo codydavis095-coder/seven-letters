@@ -18,14 +18,14 @@ function load(code = '', now = new Date(2026, 11, 9, 12), mem = {}) {
       head: { appendChild: (s) => scripts.push(s) }
     }
   };
-  const code2 = src.replace("goatcounter: '',", `goatcounter: ${JSON.stringify(code)},`);
+  const code2 = src.replace(/goatcounter: '[^']*',/, `goatcounter: ${JSON.stringify(code)},`);
   vm.runInNewContext(code2, { window: win, Date: FakeDate, Math, JSON, String });
   const sent = [];
   const fireLoad = () => { win.goatcounter = { count: (o) => sent.push(o) }; scripts[0].onload(); };
   return { A: win.Analytics, win, scripts, sent, fireLoad, mem };
 }
 
-test('shipped config is off: no script, nothing sent', () => {
+test('with no site code: no script, nothing sent', () => {
   const { A, scripts, win } = load();
   assert.equal(A.enabled(), false);
   assert.equal(A.track('daily-start'), false);
@@ -74,4 +74,8 @@ test('index.html loads analytics.js first and events never carry words', () => {
   const calls = [...html.matchAll(/track\(('[^;]*?)\)[;}]/g)].map((m) => m[1]);
   assert.ok(calls.length >= 8);
   for (const a of calls) assert.match(a, /^'[a-z-]+'(\+(TIERS\[tierIndex\(score\)\]\[0\]|modeName\(\)))?$/, a);
+});
+
+test('shipped config uses the sevenletters GoatCounter site', () => {
+  assert.match(src, /goatcounter: 'sevenletters',/);
 });

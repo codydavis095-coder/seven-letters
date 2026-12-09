@@ -19,7 +19,7 @@
 
   var ANALYTICS_CONFIG = {
     // Your GoatCounter site code: the "xyz" in https://xyz.goatcounter.com. '' = analytics off.
-    goatcounter: '',
+    goatcounter: 'sevenletters',
     script: 'https://gc.zgo.at/count.js'
   };
 
