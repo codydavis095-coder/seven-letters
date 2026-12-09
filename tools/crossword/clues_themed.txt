@@ -1,0 +1,151 @@
+Time|age|Number that goes up each birthday
+Time|ago|"Long, long ___..."
+Time|early|Like the bird that gets the worm
+Time|era|Stretch of history, like the Jazz Age
+Game day|goal|Soccer score
+Game day|lose|Come up short on the scoreboard
+Game day|net|Mesh behind a soccer goalie
+Game day|play|Down in football
+Game day|race|100-meter dash, for one
+Game day|runs|Baseball points
+Under the sea|cod|Fish in fish and chips
+Under the sea|deep|Like the ocean floor
+Under the sea|ray|Flat fish with a whip-like tail
+Under the sea|reef|Coral home for clownfish
+Under the sea|tuna|Big fish found in a can
+Under the sea|wave|It breaks on the shore
+Head to toe|eye|Body part you blink
+Head to toe|knee|Joint you might skin on the playground
+Head to toe|leg|Limb you stand on
+Head to toe|lung|Organ filled by a deep breath
+Head to toe|toe|"This little piggy," on your foot
+Bakery|bagel|Ring-shaped roll with a hole
+Bakery|rise|What dough does with yeast
+At the movies|act|Perform on screen
+At the movies|hero|Lead character who saves the day
+At the movies|seats|Rows in a theater
+At the movies|set|Where a scene is filmed
+At the movies|show|"Let's catch a ___"
+Road trip|car|Ride for a road trip
+Road trip|gas|Fill-up at the station
+Road trip|map|Guide in the glove compartment
+Road trip|taxi|Cab
+Road trip|tire|It might go flat on the highway
+Camping trip|lake|Spot to canoe at camp
+Camping trip|owl|Night hooter near a campsite
+Camping trip|trail|Hiking path through the woods
+Back to school|nap|Kindergarten rest time
+Back to school|notes|What you take in class
+Back to school|pen|Writing tool in a pencil case
+Back to school|write|What an essay assignment asks you to do
+Colors|blue|Color of a clear sky
+Colors|dye|Easter egg colorer
+Colors|ink|What a pen needs
+Colors|olive|Dull green color
+Colors|white|Color of snow
+Birthday party|age|Number on the candles
+Birthday party|card|It comes with a gift
+Birthday party|sing|What people do before cake
+Big city|hotel|Place for out-of-town guests
+Big city|lane|Bike ___ on a city street
+Big city|taxi|Yellow cab
+Big city|town|Small city
+In the garden|grow|What seeds do with water and sun
+In the garden|hose|Garden water tube
+In the garden|rose|Flower with thorns
+Pizza night|menu|Pizzeria's list of pies
+Pizza night|onion|Pizza topping that can make you cry
+Pizza night|sauce|Tomato layer on a pizza
+Game night|bet|Wager in poker
+Game night|board|Monopoly's playing surface
+Game night|card|Uno piece
+Game night|cards|Deck for Go Fish
+Music|amp|Electric guitar's speaker
+Music|lyric|Line from a song
+Music|piano|Instrument with 88 keys
+Music|rap|Hip-hop style of rhyming
+Music|solo|Song part for one player
+Set sail|bay|Calm water for anchoring
+Set sail|crew|Ship's workers
+Set sail|sea|What a sailor sails on
+Set sail|wave|Swell that rocks the boat
+At the beach|bay|Inlet along the coast
+At the beach|sea|Salt water past the sand
+At the beach|shore|Where the waves break
+At the beach|sun|What sunscreen protects against
+At the beach|tide|It comes in and goes out twice a day
+Around the house|attic|Storage space under the roof
+Around the house|bed|Where you sleep
+Around the house|den|Cozy room with a TV
+Around the house|oven|Kitchen appliance for baking
+Around the house|tile|Bathroom floor square
+Around the house|tiles|Bathroom floor squares
+Fruit bowl|apple|Fruit for the teacher
+Fruit bowl|kiwi|Fuzzy brown fruit with green inside
+Fruit bowl|melon|Cantaloupe, for one
+Fruit bowl|seed|Watermelon spit-out
+Winter fun|coat|Puffy winter layer
+Winter fun|ice|What a rink is made of
+Winter fun|ski|Glide down a snowy slope
+On the farm|cart|Wagon pulled by a horse
+On the farm|hay|Dried grass in a barn
+On the farm|horse|Animal with a saddle
+On the farm|pen|Pig's enclosure
+On the farm|ram|Male sheep
+What to wear|robe|Bathrobe
+What to wear|shirt|Top with buttons
+What to wear|shoe|Sneaker or loafer
+What to wear|sock|It goes on your foot before a shoe
+What to wear|tee|Casual top
+Creepy crawlies|bee|Buzzer with a stinger
+Creepy crawlies|fly|Buzzing pest at a picnic
+Creepy crawlies|mite|Tiny critter related to a spider
+Creepy crawlies|web|Spider's creation
+Weather|dry|Like a desert
+Weather|fog|Thick mist on the bay
+Weather|sky|Blue overhead
+Weather|wet|Like a rainy day
+Weather|windy|Good weather for flying a kite
+Mystery|clue|What a detective follows
+Mystery|code|Secret message system
+Mystery|plot|Story's twisty storyline
+Mystery|spy|Secret agent
+Outer space|comet|Space rock with a tail
+Outer space|far|Light-years away, so to speak
+Outer space|moon|Earth's satellite
+Outer space|nova|Exploding star
+Outer space|ray|Beam of light
+Outer space|sky|Where stars twinkle
+Feelings|hope|Wish for something good
+Feelings|joy|Happiness
+Feelings|mad|Angry
+Feelings|shy|Bashful
+Snack time|bar|Granola ___
+Snack time|cone|Ice cream holder
+Snack time|pie|Pecan or pumpkin dessert
+Snack time|tea|Hot drink with honey
+Snack time|treat|Cookie or candy
+Pets|bed|Where a dog sleeps
+Pets|mouse|Small pet with a long tail
+Pets|nap|Cat's favorite activity
+Pets|pet|Dog or cat at home
+Pets|pony|Small horse
+Pets|treat|Dog biscuit
+Money talk|earn|Make money
+Money talk|fee|Service charge
+Money talk|pay|Salary
+Money talk|save|Put money aside
+Money talk|tip|Extra for a good server
+Money talk|wage|Hourly pay
+Breakfast|bran|Muffin fiber
+Breakfast|cup|Hot cocoa holder
+Breakfast|diner|Classic spot for pancakes
+Breakfast|jam|Fruit spread for toast
+Breakfast|juice|Orange drink
+Breakfast|mug|Coffee holder
+Breakfast|tea|Earl Grey, for one
+In the kitchen|cup|Measuring tool for flour
+In the kitchen|fry|Cook in oil
+In the kitchen|mug|Coffee cup
+In the kitchen|plate|Dinner dish
+In the kitchen|pot|Soup holder on the stove

@@ -36,6 +36,7 @@ var CSS=''+
 '#xword{gap:10px}'+
 '#xword .top .brand{font-size:clamp(26px,8vw,34px)}'+
 '#xword .xw-hello{display:flex;align-items:center;gap:10px;margin:-2px 0}'+
+'.xw-th{color:#c2410c}'+
 '#xword .xw-hello .zip{width:48px;height:48px;margin:0}'+
 '#xword .xw-hello .bubble{font-size:13px;padding:6px 12px}'+
 '.xw-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;padding:6px;border-radius:18px;background:#2a0f78;width:100%;max-width:min(330px,44vh);margin:0 auto;box-shadow:0 6px 0 rgba(0,0,0,.25)}'+
@@ -138,7 +139,8 @@ function open(){
   X.dir='A';X.sel=firstEmpty(X.across[0]);
   if(SL.screen)SL.screen('xword');else{$('xword').hidden=false}
   var d=new Date();$('xwSub').textContent='No. '+(X.day+1)+' · '+d.toLocaleDateString(undefined,{weekday:'long',month:'short',day:'numeric'});
-  zip(X.done?'win':'idle',X.done?'Solved! A new mini shows up tomorrow.':'No timer here. Tap a square and take your time.');
+  zip(X.done?'win':'idle',X.done?'Solved! A new mini shows up tomorrow.':(P.theme?'':'No timer here. Tap a square and take your time.'));
+  if(P.theme&&!X.done)$('xwSays').innerHTML='Today’s theme: <b class="xw-th">'+esc(P.theme)+'</b>. Some answers fit it.';
   render();
   if(X.done)showDone();
 }
@@ -291,6 +293,7 @@ function showDone(){
   box.innerHTML='<div class="big">'+(st.gaveUp?'All revealed':'Solved!')+'</div>'+
     '<div class="rl">'+(t&&!st.gaveUp?'Finished in '+t:'')+(nRev?(t&&!st.gaveUp?' · ':'')+nRev+' letter'+(nRev>1?'s':'')+' revealed':'')+'</div>'+
     (st.awarded?'<div class="rl">+'+st.awarded+' ✨ Sparks</div>':'')+
+    (P.themed&&P.themed.length?'<div class="rl">Theme answers: <b>'+P.themed.map(function(w){return esc(w.toUpperCase())}).join(', ')+'</b></div>':'')+
     '<div class="rl">Next mini in '+Math.floor(ms/36e5)+'h '+Math.floor(ms%36e5/6e4)+'m</div>';
   box.hidden=false;
 }

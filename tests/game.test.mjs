@@ -125,12 +125,20 @@ test('crosswords.json: valid 5x5 grids, every answer a real word, clues for ever
       assert.ok(inA === 1 && inD === 1, `${tag}: square ${k} is not crossed both ways`);
     }
     const all = a.across.concat(a.down).map((e) => e.ans);
+    if (i > 0) {
+      // every mini after No. 1 has a theme and at least two answers that fit it
+      assert.ok(typeof p.theme === 'string' && p.theme.length >= 3, `${tag}: missing theme`);
+      assert.ok(Array.isArray(p.themed) && p.themed.length >= 2, `${tag}: needs 2+ theme answers`);
+      for (const w of p.themed) assert.ok(all.includes(w), `${tag}: theme answer ${w} is not in the grid`);
+    }
     assert.equal(new Set(all).size, all.length, `${tag}: repeated answer`);
     for (const w of all) {
       assert.ok(w.length >= 3, `${tag}: short answer ${w}`);
       assert.ok(wordSet.has(w), `${tag}: ${w} not in words.json`);
       assert.ok(!BLOCK.includes(w), `${tag}: blocked answer ${w}`);
     }
+    const allClues = Object.values(p.across).concat(Object.values(p.down));
+    assert.equal(new Set(allClues).size, allClues.length, `${tag}: two answers share a clue`);
     for (const [d, list] of [['across', a.across], ['down', a.down]]) {
       const clues = p[d];
       assert.deepEqual(Object.keys(clues).map(Number).sort((x, y) => x - y), Array.from(list, (e) => e.n), `${tag}: ${d} clue numbers`);
