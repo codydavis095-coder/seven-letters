@@ -64,3 +64,9 @@ test('home-screen files exist and are linked', () => {
   }
   assert.ok(html.includes("fetch('words.json')") && html.includes("fetch('puzzles.json')"), 'data must load by relative path');
 });
+
+test('no double-tap zoom on taps, but pinch zoom stays allowed', () => {
+  assert.match(html, /touch-action:\s*manipulation/, 'buttons/tiles need touch-action: manipulation');
+  const vp = html.match(/<meta name="viewport" content="([^"]*)"/)[1];
+  assert.doesNotMatch(vp, /user-scalable\s*=\s*no|maximum-scale\s*=\s*1(?![.\d])/, 'do not block pinch zoom');
+});
