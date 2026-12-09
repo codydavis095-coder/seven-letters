@@ -8,6 +8,7 @@ Play: https://codydavis095-coder.github.io/seven-letters/
 - `index.html`: the whole game (no build step)
 - `words.json`: valid answers, 3 to 7 letters. Built from SCOWL size 60 by `tools/build_words.py` (common words only, slurs and vulgar words removed). License: `WORDLIST-LICENSE.md`
 - `puzzles.json`: daily source words. **Only add new puzzles at the end; never reorder or remove.** Challenge codes (`SL-<puzzle#>-<score>`) depend on the order. Puzzle 1 is 2026-12-09; the 825 puzzles last through 2029-03-12.
+- `crossword.js`, `crosswords.json`: the Daily Mini, a 5x5 crossword (no timer, no score). One per day starting 2026-12-09; 100 minis, then it loops. **Only add new minis at the end.** Tools and clue list in `tools/crossword/`.
 - `manifest.webmanifest`, `icons/`: "Add to Home Screen" support
 
 ## Test

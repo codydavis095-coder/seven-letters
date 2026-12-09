@@ -97,3 +97,63 @@ test('daily share text is spoiler-free and links the site', () => {
   assert.ok(text.includes('7 🌟'), 'seven-letter row missing');
   for (const w of answers) assert.ok(!text.toLowerCase().includes(w), `share text leaks the word "${w}"`);
 });
+
+/* ---------- Daily Mini crossword ---------- */
+import vm from 'node:vm';
+const xwords = JSON.parse(read('crosswords.json'));
+const xwSrc = read('crossword.js');
+const xw = (() => {
+  const ctx = { window: {}, document: { getElementById: () => null }, localStorage: { getItem: () => null, setItem() {} }, Date, Math, JSON, String, Object, Array };
+  vm.runInNewContext(xwSrc, ctx);
+  return ctx.window.SevenLettersCrossword;
+})();
+const BLOCK = ['fuck', 'shit', 'cunt', 'bitch', 'whore', 'slut', 'fag', 'dyke', 'kike', 'spic', 'rape', 'cock', 'dick',
+  'piss', 'porn', 'tits', 'coon', 'slave', 'kill', 'drug', 'sex', 'gun', 'dead', 'death', 'hell', 'damn', 'bomb', 'drunk'];
+
+test('crosswords.json: valid 5x5 grids, every answer a real word, clues for every answer', () => {
+  assert.ok(xwords.length >= 90, `only ${xwords.length} minis`);
+  xwords.forEach((p, i) => {
+    const tag = `mini ${i + 1}`;
+    assert.equal(p.rows.length, 5, tag);
+    for (const r of p.rows) assert.match(r, /^[a-z#]{5}$/, `${tag}: bad row ${r}`);
+    const a = xw.analyse(p.rows);
+    // every white square is in exactly one across and one down answer of 3+ letters
+    for (let k = 0; k < 25; k++) {
+      if (!a.sol[k]) continue;
+      const inA = a.across.filter((e) => e.cells.includes(k)).length;
+      const inD = a.down.filter((e) => e.cells.includes(k)).length;
+      assert.ok(inA === 1 && inD === 1, `${tag}: square ${k} is not crossed both ways`);
+    }
+    const all = a.across.concat(a.down).map((e) => e.ans);
+    assert.equal(new Set(all).size, all.length, `${tag}: repeated answer`);
+    for (const w of all) {
+      assert.ok(w.length >= 3, `${tag}: short answer ${w}`);
+      assert.ok(wordSet.has(w), `${tag}: ${w} not in words.json`);
+      assert.ok(!BLOCK.includes(w), `${tag}: blocked answer ${w}`);
+    }
+    for (const [d, list] of [['across', a.across], ['down', a.down]]) {
+      const clues = p[d];
+      assert.deepEqual(Object.keys(clues).map(Number).sort((x, y) => x - y), Array.from(list, (e) => e.n), `${tag}: ${d} clue numbers`);
+      for (const e of list) {
+        const c = clues[e.n];
+        assert.ok(typeof c === 'string' && c.trim().length >= 3 && c.length <= 80, `${tag}: ${e.n} ${d} clue missing or too long`);
+        assert.ok(!new RegExp(`\\b${e.ans}\\b`, 'i').test(c), `${tag}: clue for ${e.ans} contains the answer`);
+      }
+    }
+  });
+});
+
+test('crosswords.json is append-only (mini No. = position)', () => {
+  const snap = JSON.parse(read('tests/crosswords.snapshot.json'));
+  assert.ok(xwords.length >= snap.length, 'minis were removed');
+  assert.deepEqual(xwords.slice(0, snap.length).map((p) => p.rows.join('/')), snap,
+    'existing mini grids were changed or reordered; only add new ones at the end (fixing a clue is fine)');
+});
+
+test('crossword mode is wired in without touching the word game', () => {
+  assert.ok(html.includes('<script src="crossword.js"></script>'), 'index.html must load crossword.js');
+  assert.ok(html.includes('id="goXword"'), 'home screen needs the Daily mini button');
+  assert.ok(xwSrc.includes("fetch('crosswords.json')"), 'crosswords must load by relative path');
+  // Sparks is optional: crossword must feature-detect it, never assume it exists
+  assert.match(xwSrc, /typeof window\.awardSparks==='function'/);
+});
