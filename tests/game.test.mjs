@@ -15,6 +15,13 @@ test('words.json: lowercase a-z, 3 to 7 letters, no duplicates', () => {
   assert.equal(wordSet.size, words.length, 'duplicate words');
 });
 
+test('words.json: no slurs or vulgar words', () => {
+  for (const w of ['fuck', 'shit', 'cunt', 'bitch', 'whore', 'slut', 'nigger', 'faggot', 'fag', 'dyke', 'kike',
+    'chink', 'gook', 'spic', 'retard', 'rape', 'rapist', 'cock', 'dick', 'pussy', 'piss', 'porn', 'tits', 'coon'])
+    assert.ok(!wordSet.has(w), `blocked word in list: ${w}`);
+  for (const w of ['reports', 'returns', 'units', 'records', 'insects']) assert.ok(wordSet.has(w), `missing ${w}`);
+});
+
 test('puzzles.json: unique 7-letter source words that are in words.json', () => {
   assert.equal(new Set(puzzles).size, puzzles.length, 'duplicate puzzle');
   for (const p of puzzles) {
