@@ -275,6 +275,7 @@ details .words{margin-top:6px}
 </section>
 </main>
 
+<script src="analytics.js"></script>
 <script src="sparks.js"></script>
 <script>
 (function(){
@@ -315,6 +316,8 @@ function fmt(sec){sec=Math.max(0,Math.ceil(sec));var m=Math.floor(sec/60),s=sec%
 function wordPts(){return G.found.reduce(function(a,w){return a+PTS[w.length]},0)}
 function netScore(){return Math.max(0,wordPts()-G.hints*HINT_COST)}
 function tierIndex(score){var t=0;for(var i=0;i<TIERS.length;i++)if(score>=Math.ceil(TIERS[i][1]*G.max))t=i;return t}
+function track(n){try{if(window.Analytics)window.Analytics.track(n)}catch(e){}}
+function modeName(){return G.mode==='duel'?'matchup':G.mode}
 function screen(name){Array.prototype.forEach.call(document.querySelectorAll('main > .screen'),function(el){el.hidden=(el.id!==name)});window.scrollTo(0,0)}
 
 /* ---------- puzzle prep ---------- */
@@ -456,6 +459,7 @@ function showGame(){
 function begin(){
   G.phase='playing';
   G.endAt=Date.now()+G.dur*1000;
+  if(G.mode==='daily')track('daily-start');
   if(G.mode==='daily'){var st=load();st.day=G.day;st.startedAt=Date.now();st.endAt=G.endAt;st.found=[];st.hints=0;st.done=false;save(st)}
   showGame();runTimer();
 }
@@ -580,6 +584,11 @@ function endRound(){
   var score=netScore();
   if(G.mode==='daily'){var st=load();st.day=G.day;st.found=G.found;st.hints=G.hints;st.done=true;st.score=score;save(st);if(tierIndex(score)>=2)bumpStreak();Sparks.dailyRank(G.day,TIERS[tierIndex(score)][0])}
   if(G.mode==='challenge'&&G.role==='receiver'&&score>G.target)Sparks.challengeWin('SL-'+G.idx+'-'+G.target);
+  if(G.mode==='daily')track('daily-finish-'+TIERS[tierIndex(score)][0]);
+  else if(G.mode==='practice')track('practice-finish');
+  else if(G.mode==='duel'){if(G.pi===1)track('matchup-finish')}
+  else if(G.role==='sender')track('challenge-send');
+  else{track('challenge-play');if(score>G.target)track('challenge-win')}
   if(G.mode==='duel'){
     G.results[G.pi]={name:G.players[G.pi],found:G.found.slice(),hints:G.hints,score:score};
     if(G.pi===0){handOff();return}
@@ -635,8 +644,8 @@ function renderResult(){
   if(G.mode==='daily')nextCountdown();
 }
 function wireResult(){
-  var s=$('shareBtn');if(s)s.addEventListener('click',function(){shareOut(shareText())});
-  var im=$('imgBtn');if(im)im.addEventListener('click',shareImage);
+  var s=$('shareBtn');if(s)s.addEventListener('click',function(){track('share-text-'+modeName());shareOut(shareText())});
+  var im=$('imgBtn');if(im)im.addEventListener('click',function(){track('share-image-'+modeName());shareImage()});
   var h=$('resHome');if(h)h.addEventListener('click',renderHome);
   var m=$('resMatch');if(m)m.addEventListener('click',openSetup);
   var ag=$('againBtn');if(ag)ag.addEventListener('click',function(){
