@@ -1,7 +1,7 @@
 {
   "name": "Seven Letters",
   "short_name": "Seven Letters",
-  "description": "A daily timed word puzzle: seven letters, three minutes.",
+  "description": "A daily timed word puzzle: seven letters, 90 seconds.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

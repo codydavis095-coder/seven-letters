@@ -1,6 +1,6 @@
 # Seven Letters
 
-A daily timed word puzzle. Seven letters, three minutes, one attempt per day.
+A daily timed word puzzle. Seven letters, 90 seconds, one attempt per day.
 
 Play: https://codydavis095-coder.github.io/seven-letters/
 
