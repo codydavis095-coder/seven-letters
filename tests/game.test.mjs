@@ -70,3 +70,23 @@ test('no double-tap zoom on taps, but pinch zoom stays allowed', () => {
   const vp = html.match(/<meta name="viewport" content="([^"]*)"/)[1];
   assert.doesNotMatch(vp, /user-scalable\s*=\s*no|maximum-scale\s*=\s*1(?![.\d])/, 'do not block pinch zoom');
 });
+
+test('daily share text is spoiler-free and links the site', () => {
+  const grab = (name) => html.match(new RegExp(`var ${name}=([^;]+);`))[1];
+  const src = html.slice(html.indexOf('/* ---------- sharing'), html.indexOf('function shareOut'));
+  const answers = ['tan', 'ant', 'rat', 'tar', 'art', 'rant', 'tarn', 'train', 'strain', 'trains', 'transit'];
+  const found = ['tan', 'rant', 'train', 'transit'];
+  const make = Function('G', 'load', `
+    var PTS=${grab('PTS')}, TIERS=${grab('TIERS')}, HINT_COST=2, SITE=${grab('SITE')};
+    function netScore(){return Math.max(0,G.found.reduce(function(a,w){return a+PTS[w.length]},0)-G.hints*HINT_COST)}
+    function tierIndex(s){var t=0;for(var i=0;i<TIERS.length;i++)if(s>=Math.ceil(TIERS[i][1]*G.max))t=i;return t}
+    ${src}
+    return shareText();`);
+  const G = { mode: 'daily', day: 4, idx: 4, found, answers, hints: 1, max: 60, role: null };
+  const text = make(G, () => ({ lastDay: 4, streak: 3 }));
+  assert.match(text, /^Seven Letters No\. 5 · /);
+  assert.ok(text.includes('https://codydavis095-coder.github.io/seven-letters/'), 'share text must link the game');
+  assert.ok(text.includes('🔥3'), 'streak missing');
+  assert.ok(text.includes('7 🌟'), 'seven-letter row missing');
+  for (const w of answers) assert.ok(!text.toLowerCase().includes(w), `share text leaks the word "${w}"`);
+});

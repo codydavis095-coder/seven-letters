@@ -224,6 +224,7 @@ h2.h{font-family:var(--display);font-weight:700;font-size:24px;margin:0}
 .codebox{font-family:var(--display);font-weight:700;font-size:34px;letter-spacing:.06em;padding:8px 16px;border-radius:16px;background:var(--well);color:var(--accent)}
 .rowbtns{display:flex;gap:10px;flex-wrap:wrap;width:100%}
 .rowbtns .btn{flex:1;min-width:130px}
+.share-img{width:100%;max-width:360px;border-radius:18px;box-shadow:0 10px 24px rgba(0,0,0,.3)}
 .share-box{width:100%;min-height:90px;border-radius:14px;border:0;background:var(--well);color:var(--ink);font:inherit;font-size:14px;padding:10px;resize:none}
 details{width:100%;text-align:left}
 details summary{cursor:pointer;font-weight:600;font-size:14px;padding:8px 0}
@@ -281,6 +282,7 @@ var HINT_COST=2, HINT_MAX=3;
 var TIERS=[["Rookie",0],["Warming up",.08],["Solid",.2],["Sharp",.35],["Great",.55],["Genius",.75]];
 var DUR={daily:90,practice:90,challenge:90,duel:90};
 var STORE='seven-letters-v2';
+var SITE='https://codydavis095-coder.github.io/seven-letters/';
 var $=function(id){return document.getElementById(id)};
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 
@@ -586,17 +588,18 @@ function renderResult(){
   Zip.set(G.mode==='duel'||tierIndex(score)>=2?'win':'meh');
   if(G.mode==='daily'){
     html=baseResult(score,'Time is up. Today’s round, No. '+Math.max(1,G.day+1))+
-      '<div class="rl" id="nextIn"></div><div class="rowbtns">'+copyRow('shareBtn','Copy result')+'<button class="btn" id="resMatch" type="button">Challenge a friend</button></div>';
+      '<div class="rl" id="nextIn"></div><div class="rowbtns">'+copyRow('shareBtn','Share result')+'<button class="btn" id="imgBtn" type="button">Share image</button></div>'+
+      '<div class="rowbtns"><button class="btn" id="resMatch" type="button">Challenge a friend</button></div>';
   }else if(G.mode==='practice'){
     html=baseResult(score,'Time is up. Practice round')+'<div class="rowbtns">'+copyRow('againBtn','Another puzzle')+'<button class="btn" id="resHome" type="button">Home</button></div>';
   }else if(G.mode==='challenge'&&G.role==='sender'){
     var code='SL-'+G.idx+'-'+score;
     html=baseResult(score,'Time is up. Your challenge is ready')+'<div class="rl">Send this code to a friend</div><div class="codebox">'+code+'</div>'+
-      '<div class="rowbtns">'+copyRow('shareBtn','Copy challenge')+'<button class="btn" id="resHome" type="button">Home</button></div>';
+      '<div class="rowbtns">'+copyRow('shareBtn','Send challenge')+'<button class="btn" id="resHome" type="button">Home</button></div>';
   }else if(G.mode==='challenge'){
     var d=score-G.target,b=d>0?'<div class="banner win">You win by '+d+'</div>':d<0?'<div class="banner lose">They win by '+(-d)+'</div>':'<div class="banner">Dead heat</div>';
     html=b+'<div class="vs"><div class="'+(d>0?'w':'')+'"><div class="n">You</div><div class="s">'+score+'</div><div class="m">'+G.found.length+(G.found.length===1?' word':' words')+'</div></div><div class="'+(d<0?'w':'')+'"><div class="n">Friend</div><div class="s">'+G.target+'</div><div class="m">target</div></div></div>'+
-      '<div class="rowbtns">'+copyRow('shareBtn','Copy result')+'<button class="btn" id="resHome" type="button">Home</button></div>';
+      '<div class="rowbtns">'+copyRow('shareBtn','Share result')+'<button class="btn" id="resHome" type="button">Home</button></div>';
   }else if(G.mode==='duel'){
     var a=G.results[0],c=G.results[1],diff=a.score-c.score;
     var both=a.found.filter(function(w){return c.found.indexOf(w)>-1}).length;
@@ -615,7 +618,8 @@ function renderResult(){
   if(G.mode==='daily')nextCountdown();
 }
 function wireResult(){
-  var s=$('shareBtn');if(s)s.addEventListener('click',function(){copyText(shareText())});
+  var s=$('shareBtn');if(s)s.addEventListener('click',function(){shareOut(shareText())});
+  var im=$('imgBtn');if(im)im.addEventListener('click',shareImage);
   var h=$('resHome');if(h)h.addEventListener('click',renderHome);
   var m=$('resMatch');if(m)m.addEventListener('click',openSetup);
   var ag=$('againBtn');if(ag)ag.addEventListener('click',function(){
@@ -630,18 +634,115 @@ function nextCountdown(){
 }
 
 /* ---------- sharing ---------- */
+/* Everything shared here is spoiler-free: counts, rank and score only, never letters or words. */
+function currentStreak(){var st=load();return (st.lastDay!=null&&st.lastDay>=G.day-1)?(st.streak||0):0}
+function byLength(){
+  var rows=[];
+  for(var L=3;L<=7;L++){
+    var total=G.answers.filter(function(w){return w.length===L}).length;
+    if(!total)continue;
+    rows.push({len:L,total:total,found:G.found.filter(function(w){return w.length===L}).length});
+  }
+  return rows;
+}
+function cells(found,total){
+  /* 5 squares per length. Any find shows at least one; only a full sweep fills all five. */
+  var n=Math.round(found/total*5);
+  if(found>0&&n<1)n=1;if(found<total&&n>4)n=4;
+  return n;
+}
+function shareGrid(){
+  return byLength().map(function(r){
+    var line='';
+    if(r.len===7){for(var i=0;i<r.total;i++)line+=i<r.found?'🌟':'⬜'}
+    else{var n=cells(r.found,r.total);for(var j=0;j<5;j++)line+=j<n?'🟪':'⬜'}
+    return r.len+' '+line;
+  }).join('\n');
+}
 function shareText(){
   var sc=netScore(),ti=tierIndex(sc),bar='';
-  for(var i=1;i<TIERS.length;i++)bar+=i<=ti?'🟦':'⬜';
-  var seven=G.found.some(function(w){return w.length===7});
+  for(var i=1;i<TIERS.length;i++)bar+=i<=ti?'🟨':'⬜';
   if(G.mode==='challenge'&&G.role==='sender')
-    return 'Seven Letters challenge: I scored '+sc+'. Beat me! Code: SL-'+G.idx+'-'+sc;
+    return 'Seven Letters challenge: I scored '+sc+'. Beat me!\nCode: SL-'+G.idx+'-'+sc+'\nPlay it in Match-up: '+SITE;
   if(G.mode==='challenge'){
     var d=sc-G.target;
-    return 'Seven Letters challenge: I scored '+sc+' vs '+G.target+(d>0?' and won.':d<0?' and lost.':' and tied.');
+    return 'Seven Letters challenge: I scored '+sc+' vs '+G.target+(d>0?' and won.':d<0?' and lost.':' and tied.')+'\n'+SITE;
   }
-  return 'Seven Letters No. '+Math.max(1,G.day+1)+(G.mode==='daily'?'':' (practice)')+'\n'+
-    TIERS[ti][0]+(seven?' ⭐':'')+' · '+sc+'/'+G.max+' pts'+(G.hints?' · '+G.hints+' hint'+(G.hints>1?'s':''):'')+'\n'+bar+'\n'+G.found.length+' of '+G.answers.length+' words';
+  var head=G.mode==='daily'?'Seven Letters No. '+Math.max(1,G.day+1):'Seven Letters practice';
+  var streak=G.mode==='daily'?currentStreak():0;
+  return head+' · '+TIERS[ti][0]+'\n'+
+    sc+' pts · '+G.found.length+'/'+G.answers.length+' words'+(G.hints?' · 💡'+G.hints:'')+(streak?' · 🔥'+streak:'')+'\n'+
+    bar+'\n\n'+shareGrid()+'\n\n'+SITE;
+}
+function shareOut(t){
+  if(navigator.share){
+    navigator.share({text:t}).then(function(){},function(e){if(!e||e.name!=='AbortError')copyText(t)});
+    return;
+  }
+  copyText(t);
+}
+function shareImage(){
+  var btn=$('imgBtn');
+  var fonts=(document.fonts&&document.fonts.load)?Promise.all([document.fonts.load('700 40px Fredoka'),document.fonts.load('700 40px Nunito')]).catch(function(){}):Promise.resolve();
+  fonts.then(function(){
+    var c=drawCard();
+    c.toBlob(function(blob){
+      if(!blob)return;
+      var name='seven-letters-'+Math.max(1,G.day+1)+'.png',file=null;
+      try{file=new File([blob],name,{type:'image/png'})}catch(e){}
+      if(file&&navigator.canShare&&navigator.canShare({files:[file]})){
+        navigator.share({files:[file],text:'Seven Letters No. '+Math.max(1,G.day+1)+' '+SITE}).then(function(){},function(e){if(!e||e.name!=='AbortError')showImage(blob,name)});
+      }else showImage(blob,name);
+    },'image/png');
+  });
+  if(btn)btn.blur();
+}
+function showImage(blob,name){
+  var url=URL.createObjectURL(blob),box=$('shareImg');
+  if(!box){box=document.createElement('div');box.id='shareImg';box.style.cssText='display:flex;flex-direction:column;align-items:center;gap:8px;width:100%';$('imgBtn').closest('.rowbtns').insertAdjacentElement('afterend',box)}
+  box.innerHTML='<img class="share-img" alt="Your Seven Letters result card" src="'+url+'"><div class="rl">Press and hold the image to save it, or <a href="'+url+'" download="'+name+'" style="color:var(--accent)">download it</a>.</div>';
+}
+function rr(x,ctx,X,Y,W,H,R){ctx.beginPath();ctx.moveTo(X+R,Y);ctx.arcTo(X+W,Y,X+W,Y+H,R);ctx.arcTo(X+W,Y+H,X,Y+H,R);ctx.arcTo(X,Y+H,X,Y,R);ctx.arcTo(X,Y,X+W,Y,R);ctx.closePath();if(x)ctx.fill()}
+function starPath(ctx,cx,cy,r){ctx.beginPath();for(var i=0;i<10;i++){var a=-Math.PI/2+i*Math.PI/5,q=i%2?r*.48:r;ctx[i?'lineTo':'moveTo'](cx+q*Math.cos(a),cy+q*Math.sin(a))}ctx.closePath()}
+function drawCard(){
+  var S=1080,c=document.createElement('canvas');c.width=S;c.height=S;
+  var x=c.getContext('2d'),D="Fredoka, system-ui, sans-serif",B="Nunito, system-ui, sans-serif";
+  var sc=netScore(),ti=tierIndex(sc),streak=currentStreak(),Y,i;
+  var g=x.createRadialGradient(S/2,0,40,S/2,0,S*1.1);g.addColorStop(0,'#7b4dff');g.addColorStop(.45,'#5b2bd6');g.addColorStop(1,'#3d17a8');
+  x.fillStyle=g;x.fillRect(0,0,S,S);
+  x.textBaseline='alphabetic';
+  // header
+  x.font='700 64px '+D;x.textAlign='left';x.fillStyle='#fff';x.fillText('Seven',72,128);
+  var w1=x.measureText('Seven').width;x.fillStyle='#ffcf33';x.fillText('/',72+w1+4,128);
+  var w2=x.measureText('/').width;x.fillStyle='#fff';x.fillText('Letters',72+w1+w2+8,128);
+  x.textAlign='right';x.font='700 44px '+D;x.fillStyle='#ddd2ff';x.fillText('No. '+Math.max(1,G.day+1),S-72,124);
+  // rank + score
+  x.fillStyle='#ffcf33';starPath(x,S-150,258,58);x.fill();x.lineWidth=6;x.strokeStyle='#c98f00';x.stroke();
+  x.textAlign='left';x.fillStyle='#ffcf33';x.font='700 112px '+D;x.fillText(TIERS[ti][0],72,300);
+  x.fillStyle='#fff';x.font='700 64px '+D;x.fillText(sc+' pts',72,388);
+  x.fillStyle='#ddd2ff';x.font='700 36px '+B;
+  x.fillText(G.found.length+' of '+G.answers.length+' words'+(G.hints?'  ·  '+G.hints+' hint'+(G.hints>1?'s':''):''),72,440);
+  // rank bar
+  var bw=(S-144-4*16)/5;
+  for(i=1;i<TIERS.length;i++){x.fillStyle=i<=ti?'#ffcf33':'rgba(0,0,0,.22)';rr(1,x,72+(i-1)*(bw+16),480,bw,28,14)}
+  // rows by length
+  Y=580;var rows=byLength();
+  rows.forEach(function(r){
+    x.textAlign='left';x.fillStyle='#ddd2ff';x.font='700 44px '+D;x.fillText(r.len,72,Y+38);
+    if(r.len===7){
+      for(var k=0;k<r.total;k++){starPath(x,170+k*86,Y+22,36);if(k<r.found){x.fillStyle='#ff7ab6';x.fill()}else{x.lineWidth=5;x.strokeStyle='rgba(255,255,255,.4)';x.stroke()}}
+    }else{
+      var W=S-144-220;x.fillStyle='rgba(0,0,0,.22)';rr(1,x,140,Y,W,44,22);
+      var f=r.found/r.total;if(f>0){var fg=x.createLinearGradient(140,0,140+W,0);fg.addColorStop(0,'#ffcf33');fg.addColorStop(1,'#ff7ab6');x.fillStyle=fg;rr(1,x,140,Y,Math.max(44,W*f),44,22)}
+    }
+    x.textAlign='right';x.fillStyle='#fff';x.font='700 38px '+B;x.fillText(r.found+'/'+r.total,S-72,Y+36);
+    Y+=74;
+  });
+  // footer
+  x.textAlign='left';x.fillStyle='#ffcf33';x.font='700 40px '+D;
+  if(streak)x.fillText(streak+'-day streak',72,S-64);
+  x.textAlign='right';x.fillStyle='#ddd2ff';x.font='700 30px '+B;x.fillText(SITE.replace(/^https:\/\//,'').replace(/\/$/,''),S-72,S-68);
+  return c;
 }
 function copyText(t){
   var ok=false;
