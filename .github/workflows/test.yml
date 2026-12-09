@@ -11,4 +11,4 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node --test tests/game.test.mjs tests/sparks.test.mjs
+      - run: node --test tests/game.test.mjs tests/sparks.test.mjs tests/analytics.test.mjs

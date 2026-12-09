@@ -271,6 +271,7 @@ function finish(gaveUp){
   var reward=0;
   if(!gaveUp&&!st.awarded){reward=awardSparks();if(reward)st.awarded=reward}
   save(st);
+  try{if(window.Analytics)window.Analytics.track(gaveUp?'crossword-reveal-all':'crossword-solve')}catch(e){}
   render();showDone(gaveUp);
   zip('win',gaveUp?'All revealed. Fresh mini tomorrow!':'You solved it! See you tomorrow.');
 }
