@@ -90,6 +90,7 @@ h2.h{font-family:var(--display);font-weight:700;font-size:24px;margin:0}
 <button class="spark-pill" id="goCloset" type="button"><span><b id="sparkBal">0</b> ✨ Sparks</span><span>Dress up Zip ›</span></button>
 <div style="display:flex;flex-direction:column;gap:14px">
   <button class="mode main" id="goDaily" type="button"><span class="t">Today's round</span><span class="d" id="dailyDesc">90 seconds. Same letters for everyone.</span></button>
+  <button class="mode" id="goXword" type="button"><span class="t">Daily mini</span><span class="d" id="xwDesc">A 5x5 crossword. No timer, no pressure.</span></button>
   <button class="mode" id="goMatch" type="button"><span class="t">Match-up</span><span class="d">Play a friend on one phone, or send a challenge code.</span></button>
   <button class="mode" id="goPractice" type="button"><span class="t">Practice</span><span class="d">A random puzzle. Does not touch your streak.</span></button>
 </div>
@@ -423,6 +424,7 @@ function renderHome(){
   else{mood='word';says="Hi, I'm Zip! How many words can you find in 90 seconds?"}
   Zip.paint('zipHome',mood);$('zipSays').textContent=says;
   Sparks.checkIn();$('sparkBal').textContent=Sparks.balance();
+  if(window.SevenLettersCrossword)window.SevenLettersCrossword.homeStatus();
 }
 
 /* ---------- game screen ---------- */
@@ -847,6 +849,8 @@ function bind(){
     else if(/^[a-zA-Z]$/.test(e.key))addChar(e.key.toLowerCase());
   });
 }
+/* Small hook for add-on modes in their own files (crossword.js). */
+window.SevenLetters={home:renderHome,screen:screen,zip:function(id,m){Zip.paint(id,m)},dayIndex:function(){return dayIndex()}};
 function boot(){
   Promise.all([fetch('words.json').then(function(r){return r.json()}),fetch('puzzles.json').then(function(r){return r.json()})])
   .then(function(r){
@@ -860,5 +864,6 @@ function boot(){
 boot();
 })();
 </script>
+<script src="crossword.js"></script>
 </body>
 </html>
