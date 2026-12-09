@@ -87,6 +87,7 @@ h2.h{font-family:var(--display);font-weight:700;font-size:24px;margin:0}
   <div class="streak" aria-label="Day streak"><b id="streak">0</b>day streak</div>
 </header>
 <div class="hello"><div class="zip" id="zipHome" aria-hidden="true"></div><div class="bubble" id="zipSays"></div></div>
+<button class="spark-pill" id="goCloset" type="button"><span><b id="sparkBal">0</b> ✨ Sparks</span><span>Dress up Zip ›</span></button>
 <div style="display:flex;flex-direction:column;gap:14px">
   <button class="mode main" id="goDaily" type="button"><span class="t">Today's round</span><span class="d" id="dailyDesc">90 seconds. Same letters for everyone.</span></button>
   <button class="mode" id="goMatch" type="button"><span class="t">Match-up</span><span class="d">Play a friend on one phone, or send a challenge code.</span></button>
@@ -273,6 +274,7 @@ details .words{margin-top:6px}
 </section>
 </main>
 
+<script src="sparks.js"></script>
 <script>
 (function(){
 'use strict';
@@ -312,12 +314,12 @@ function fmt(sec){sec=Math.max(0,Math.ceil(sec));var m=Math.floor(sec/60),s=sec%
 function wordPts(){return G.found.reduce(function(a,w){return a+PTS[w.length]},0)}
 function netScore(){return Math.max(0,wordPts()-G.hints*HINT_COST)}
 function tierIndex(score){var t=0;for(var i=0;i<TIERS.length;i++)if(score>=Math.ceil(TIERS[i][1]*G.max))t=i;return t}
-function screen(name){['home','setup','hand','game'].forEach(function(s){$(s).hidden=(s!==name)});window.scrollTo(0,0)}
+function screen(name){Array.prototype.forEach.call(document.querySelectorAll('main > .screen'),function(el){el.hidden=(el.id!==name)});window.scrollTo(0,0)}
 
 /* ---------- puzzle prep ---------- */
 function prepare(mode,idx,seed){
   G.mode=mode;G.idx=idx;G.source=puzzles[idx];G.dur=DUR[mode];
-  G.letters=scramble(G.source,seed);G.used=[];G.found=[];G.hints=0;G.hint=null;
+  G.letters=scramble(G.source,seed);G.used=[];G.found=[];G.hints=0;G.bonus=0;G.hint=null;
   var c=counts(G.source);
   G.answers=valid.filter(function(w){return canMake(w,c)});
   G.totals={3:0,4:0,5:0,6:0,7:0};G.max=0;
@@ -365,11 +367,13 @@ var Zip=(function(){
     if(m==='nervous')o+='<path d="M96 30q5 8 0 11q-5-3 0-11z" fill="#8fe3ff" stroke="#fff" stroke-width="1"/>';
     if(m==='meh')o+='<text x="92" y="32" font-size="18" font-weight="900" fill="#ddd2ff" font-family="system-ui,sans-serif">?</text>';
     return o}
-  function paint(el,m){
+  // lk: Zip's look from Sparks (body colours + accessory); defaults to classic gold
+  function paint(el,m,lk){
+    lk=lk||(window.Sparks?Sparks.look():{fill:'#ffcf33',edge:'#c98f00',shine:'#fff6c8',front:''});
     el.setAttribute('data-mood',m);
-    el.innerHTML='<svg viewBox="0 0 120 120">'+fx(m)+'<g class="body">'+arms(m)+
-      '<g transform="translate(0,3)">'+star(60,62,48,26,'#c98f00')+'</g>'+star(60,62,48,26,'#ffcf33','#c98f00',4)+
-      ln('M44 44Q54 34 66 36',4,'#fff6c8')+FACE[m]+'</g></svg>';
+    el.innerHTML='<svg viewBox="0 0 120 120">'+fx(m)+'<g class="body">'+arms(m).replace(/#c98f00/g,lk.edge)+
+      '<g transform="translate(0,3)">'+star(60,62,48,26,lk.edge)+'</g>'+star(60,62,48,26,lk.fill,lk.edge,4)+
+      ln('M44 44Q54 34 66 36',4,lk.shine)+FACE[m]+lk.front+'</g></svg>';
   }
   function draw(m){
     var el=document.getElementById('zip');if(!el||m===cur&&!t)return;
@@ -382,7 +386,11 @@ var Zip=(function(){
     react:function(m,ms){clearTimeout(t);t=null;cur='';draw(m);t=setTimeout(function(){t=null;draw(base)},ms||1200)},
     mood:function(){return cur},
     // draw a standalone Zip (home screen) in a given mood
-    paint:function(id,m){var el=document.getElementById(id);if(el)paint(el,m)}
+    paint:function(id,m){var el=document.getElementById(id);if(el)paint(el,m)},
+    // draw into an element with a given look (Zip's closet previews)
+    paintEl:function(el,m,lk){if(el)paint(el,m,lk)},
+    // redraw the in-game Zip after the look changes
+    refresh:function(){cur='';draw(base)}
   };
 })();
 
@@ -414,6 +422,7 @@ function renderHome(){
   else if(n>=2){mood='word';says=n+' days in a row! Keep the streak going.'}
   else{mood='word';says="Hi, I'm Zip! How many words can you find in 90 seconds?"}
   Zip.paint('zipHome',mood);$('zipSays').textContent=says;
+  Sparks.checkIn();$('sparkBal').textContent=Sparks.balance();
 }
 
 /* ---------- game screen ---------- */
@@ -487,10 +496,13 @@ function renderFound(){
     var s=document.createElement('span');s.className='word'+(x.length===7?' seven':'');s.textContent=x;w.appendChild(s);
   });
 }
+/* Extra hint: once all HINT_MAX are used, Sparks can buy one more a day (still -HINT_COST points). Not in same-phone Match-up. */
+function hintCap(){return HINT_MAX+(G.bonus||0)}
+function canBuyHint(){return G.mode!=='duel'&&Sparks.extraHintsLeft()>0&&Sparks.balance()>=Sparks.config.extraHint.price}
 function renderHint(){
-  var left=HINT_MAX-G.hints,b=$('hintBtn');
-  b.textContent='Hint (-'+HINT_COST+' points) · '+left+' left';
-  b.disabled=left<=0||G.phase!=='playing';
+  var left=hintCap()-G.hints,b=$('hintBtn');
+  if(left<=0&&canBuyHint()){b.textContent='Extra hint: '+Sparks.config.extraHint.price+' \u2728 (-'+HINT_COST+' points)';b.disabled=G.phase!=='playing'}
+  else{b.textContent='Hint (-'+HINT_COST+' points) · '+left+' left';b.disabled=left<=0||G.phase!=='playing'}
   var h=$('hintline');
   if(G.hint&&G.found.indexOf(G.hint.w)<0){
     var w=G.hint.w,s='';
@@ -519,7 +531,7 @@ function reshuffle(){
 }
 function persistDaily(){
   if(G.mode!=='daily')return;
-  var st=load();st.day=G.day;st.found=G.found;st.hints=G.hints;save(st);
+  var st=load();st.day=G.day;st.found=G.found;st.hints=G.hints;st.bonus=G.bonus;save(st);
 }
 function submit(){
   if(G.phase!=='playing')return;
@@ -543,17 +555,19 @@ function bumpStreak(){
   if(st.lastDay!==G.day){st.streak=(st.lastDay===G.day-1)?(st.streak||0)+1:1;st.lastDay=G.day;save(st)}
 }
 function hint(){
-  if(G.phase!=='playing'||G.hints>=HINT_MAX)return;
+  if(G.phase!=='playing')return;
+  var bought=false;
+  if(G.hints>=hintCap()){if(!canBuyHint()||!Sparks.buyExtraHint())return;G.bonus=(G.bonus||0)+1;bought=true}
   var cur=G.hint&&G.found.indexOf(G.hint.w)<0?G.hint:null;
   if(cur&&cur.n<cur.w.length-1){cur.n++}
   else{
     var pool=G.answers.filter(function(w){return G.found.indexOf(w)<0&&w.length>=3&&w.length<=6});
     if(!pool.length)pool=G.answers.filter(function(w){return G.found.indexOf(w)<0});
-    if(!pool.length){say('You found every word.','good');return}
+    if(!pool.length){if(bought){G.bonus--;Sparks.award('refund',Sparks.config.extraHint.price,null,'Hint refunded')}say('You found every word.','good');return}
     G.hint={w:pool[Math.floor(Math.random()*pool.length)],n:1};
   }
   G.hints++;persistDaily();
-  say('Hint used: -'+HINT_COST+' points','');
+  say(bought?'Extra hint: -'+Sparks.config.extraHint.price+' \u2728, -'+HINT_COST+' points':'Hint used: -'+HINT_COST+' points','');
   renderScore();renderHint();
 }
 
@@ -562,7 +576,8 @@ function endRound(){
   if(G.phase!=='playing')return;
   stopTimer();G.phase='done';G.used=[];G.hint=null;
   var score=netScore();
-  if(G.mode==='daily'){var st=load();st.day=G.day;st.found=G.found;st.hints=G.hints;st.done=true;st.score=score;save(st);if(tierIndex(score)>=2)bumpStreak()}
+  if(G.mode==='daily'){var st=load();st.day=G.day;st.found=G.found;st.hints=G.hints;st.done=true;st.score=score;save(st);if(tierIndex(score)>=2)bumpStreak();Sparks.dailyRank(G.day,TIERS[tierIndex(score)][0])}
+  if(G.mode==='challenge'&&G.role==='receiver'&&score>G.target)Sparks.challengeWin('SL-'+G.idx+'-'+G.target);
   if(G.mode==='duel'){
     G.results[G.pi]={name:G.players[G.pi],found:G.found.slice(),hints:G.hints,score:score};
     if(G.pi===0){handOff();return}
@@ -764,7 +779,7 @@ function openDaily(){
     G.found=(st.found||[]).filter(function(w){return validSet[w]});G.hints=st.hints||0;G.phase='done';showGame();renderResult();return;
   }
   if(st&&st.startedAt){
-    G.found=(st.found||[]).filter(function(w){return validSet[w]});G.hints=st.hints||0;
+    G.found=(st.found||[]).filter(function(w){return validSet[w]});G.hints=st.hints||0;G.bonus=st.bonus||0;
     G.endAt=st.endAt||(st.startedAt+G.dur*1000);
     if(Date.now()<G.endAt){G.phase='playing';showGame();runTimer();return}
     G.phase='playing';G.used=[];endRound();return;
@@ -806,6 +821,7 @@ function bind(){
   $('goDaily').addEventListener('click',openDaily);
   $('goMatch').addEventListener('click',openSetup);
   $('goPractice').addEventListener('click',startPractice);
+  $('goCloset').addEventListener('click',function(){G.phase='home';stopTimer();Sparks.openCloset()});
   $('setupBack').addEventListener('click',renderHome);
   $('gameBack').addEventListener('click',renderHome);
   $('startDuel').addEventListener('click',function(){startDuel($('p1').value.trim(),$('p2').value.trim())});
@@ -835,7 +851,9 @@ function boot(){
   Promise.all([fetch('words.json').then(function(r){return r.json()}),fetch('puzzles.json').then(function(r){return r.json()})])
   .then(function(r){
     valid=r[0];puzzles=r[1];valid.forEach(function(w){validSet[w]=1});
-    bind();renderHome();
+    bind();
+    Sparks.mount({paintZip:Zip.paintEl,back:renderHome,changed:Zip.refresh});
+    renderHome();
   })
   .catch(function(){$('homeSub').textContent='Could not load the word list. Reload to try again.'});
 }
